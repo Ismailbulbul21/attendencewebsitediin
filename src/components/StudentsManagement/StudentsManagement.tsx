@@ -3,7 +3,10 @@ import { supabase } from '../../lib/supabase'
 import { Database } from '../../types/database.types'
 import StudentForm from './StudentForm'
 import BulkImportModal from './BulkImportModal'
-import { Plus, Search, Edit, Trash2, User, Mail, Calendar, GraduationCap, Upload } from 'lucide-react'
+import StudentSearchBar from './StudentSearchBar'
+import StudentCard from './StudentCard'
+import IndividualStudentView from './IndividualStudentView'
+import { Plus, Search, Edit, Trash2, User, Mail, Calendar, GraduationCap, Upload, Grid, List } from 'lucide-react'
 
 type Student = Database['public']['Tables']['students']['Row']
 type Class = Database['public']['Tables']['classes']['Row']
@@ -27,6 +30,11 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
     type: 'success' | 'error'
     message: string
   } | null>(null)
+  const [deletingStudentId, setDeletingStudentId] = useState<string | null>(null)
+  const [searchResults, setSearchResults] = useState<Student[]>([])
+  const [isSearchMode, setIsSearchMode] = useState(false)
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   useEffect(() => {
     fetchStudents()
@@ -35,6 +43,7 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
 
   const fetchStudents = async () => {
     try {
+      console.log('Fetching students from database...')
       const { data, error } = await supabase
         .from('students')
         .select(`
@@ -46,8 +55,11 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
         `)
         .order('created_at', { ascending: false })
 
+      console.log('Students fetch result:', { data, error })
+
       if (error) throw error
       setStudents(data || [])
+      console.log('Students updated in state:', data?.length || 0, 'students')
     } catch (error) {
       console.error('Error fetching students:', error)
       showNotification('error', 'Failed to fetch students')
@@ -83,23 +95,59 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
   }
 
   const handleDeleteStudent = async (studentId: string) => {
-    if (!window.confirm('Are you sure you want to delete this student?')) return
+    if (!window.confirm('Are you sure you want to delete this student? This action cannot be undone.')) return
 
+    setDeletingStudentId(studentId)
+    
     try {
-      const { error } = await supabase
-        .from('students')
-        .delete()
-        .eq('id', studentId)
+      console.log('Attempting to delete student:', studentId)
+      
+      // First try the database function approach
+      const { data: functionResult, error: functionError } = await supabase
+        .rpc('delete_student_safely', { student_uuid: studentId })
 
-      if (error) throw error
+      console.log('Function delete result:', { data: functionResult, error: functionError })
 
-      setStudents(students.filter(s => s.id !== studentId))
+      if (functionError) {
+        console.log('Function approach failed, trying direct deletion...')
+        
+        // Fallback to direct deletion if function fails
+        // First delete attendance records
+        const { error: attendanceError } = await supabase
+          .from('attendance')
+          .delete()
+          .eq('student_id', studentId)
+
+        if (attendanceError) {
+          console.warn('Could not delete attendance records:', attendanceError)
+        }
+
+        // Then delete the student
+        const { error: studentError } = await supabase
+          .from('students')
+          .delete()
+          .eq('id', studentId)
+
+        if (studentError) {
+          console.error('Direct deletion error:', studentError)
+          throw studentError
+        }
+      } else if (!functionResult) {
+        throw new Error('Student not found or could not be deleted')
+      }
+
+      console.log('Student deleted successfully, refreshing list...')
+      
+      // Refresh the student list from database
+      await fetchStudents()
       showNotification('success', 'Student deleted successfully!')
       
       if (onDeleteStudent) onDeleteStudent(studentId)
     } catch (error) {
       console.error('Error deleting student:', error)
-      showNotification('error', 'Failed to delete student')
+      showNotification('error', `Failed to delete student: ${error.message}`)
+    } finally {
+      setDeletingStudentId(null)
     }
   }
 
@@ -125,12 +173,30 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
     showNotification('success', `Successfully imported ${count} students!`)
   }
 
+  const handleSearchResults = (results: Student[]) => {
+    setSearchResults(results)
+    setIsSearchMode(true)
+  }
+
+  const handleClearSearch = () => {
+    setSearchResults([])
+    setIsSearchMode(false)
+  }
+
+  const handleViewStudentDetails = (student: Student) => {
+    setSelectedStudent(student)
+  }
+
+  const handleBackToList = () => {
+    setSelectedStudent(null)
+  }
+
   const showNotification = (type: 'success' | 'error', message: string) => {
     setNotification({ type, message })
     setTimeout(() => setNotification(null), 5000)
   }
 
-  const filteredStudents = students.filter(student => {
+  const filteredStudents = isSearchMode ? searchResults : students.filter(student => {
     const matchesSearch = student.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          student.student_id?.toLowerCase().includes(searchTerm.toLowerCase())
     
@@ -147,13 +213,23 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
     )
   }
 
+  // Show individual student view if selected
+  if (selectedStudent) {
+    return (
+      <IndividualStudentView
+        student={selectedStudent}
+        onBack={handleBackToList}
+      />
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Students Management</h2>
-          <p className="text-gray-600">Manage all students in the system</p>
+          <h2 className="text-3xl font-bold text-white">Students Management</h2>
+          <p className="text-purple-200">Manage all students in the system</p>
         </div>
         <div className="flex gap-3">
           <button
@@ -172,6 +248,13 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
           </button>
         </div>
       </div>
+
+      {/* Search Bar */}
+      <StudentSearchBar
+        onSearchResults={handleSearchResults}
+        onClearSearch={handleClearSearch}
+        isLoading={loading}
+      />
 
       {/* Notification */}
       {notification && (
@@ -222,103 +305,40 @@ export default function StudentsManagement({ onEditStudent, onDeleteStudent, onC
         </div>
       </div>
 
-      {/* Students Table */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Student
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Class
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Student ID
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Created
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {filteredStudents.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
-                    <GraduationCap className="w-12 h-12 mx-auto text-gray-300 mb-4" />
-                    <p className="text-lg font-medium">No students found</p>
-                    <p className="text-sm">Get started by adding your first student</p>
-                  </td>
-                </tr>
-              ) : (
-                filteredStudents.map((student) => (
-                  <tr key={student.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10">
-                          <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                            <User className="h-6 w-6 text-blue-600" />
-                          </div>
-                        </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">
-                            {student.full_name}
-                          </div>
-                          <div className="text-sm text-gray-500">
-                            ID: {student.id.substring(0, 8)}...
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <GraduationCap className="h-4 w-4 text-gray-400 mr-2" />
-                        <span className="text-sm text-gray-900">
-                          {student.classes?.name} - {student.classes?.section}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-sm text-gray-900">
-                        {student.student_id || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <Calendar className="h-4 w-4 text-gray-400 mr-2" />
-                        <span className="text-sm text-gray-900">
-                          {new Date(student.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => handleEditStudent(student)}
-                          className="text-blue-600 hover:text-blue-900 p-1 rounded"
-                          title="Edit Student"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteStudent(student.id)}
-                          className="text-red-600 hover:text-red-900 p-1 rounded"
-                          title="Delete Student"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      {/* Students Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filteredStudents.length === 0 ? (
+          <div className="col-span-full text-center py-12">
+            <GraduationCap className="w-16 h-16 text-purple-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-white mb-2">No students found</h3>
+            <p className="text-purple-200 mb-4">
+              {isSearchMode 
+                ? 'Try adjusting your search criteria'
+                : 'Get started by adding your first student'
+              }
+            </p>
+            {!isSearchMode && (
+              <button
+                onClick={handleCreateStudent}
+                className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all duration-200"
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Add First Student
+              </button>
+            )}
+          </div>
+        ) : (
+          filteredStudents.map((student) => (
+            <StudentCard
+              key={student.id}
+              student={student}
+              onViewDetails={handleViewStudentDetails}
+              onEdit={handleEditStudent}
+              onDelete={handleDeleteStudent}
+              isDeleting={deletingStudentId === student.id}
+            />
+          ))
+        )}
       </div>
 
       {/* Student Form Modal */}

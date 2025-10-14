@@ -165,7 +165,9 @@ export default function StudentForm({ studentData, onSave, onCancel, isOpen }: S
                   className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                     errors.fullName ? 'border-red-500' : 'border-gray-300'
                   }`}
-                  placeholder="Enter full name"
+                  placeholder="Enter full name (أدخل الاسم الكامل)"
+                  dir="auto"
+                  style={{ textAlign: 'start' }}
                 />
               </div>
               {errors.fullName && <p className="text-red-500 text-sm mt-1">{errors.fullName}</p>}

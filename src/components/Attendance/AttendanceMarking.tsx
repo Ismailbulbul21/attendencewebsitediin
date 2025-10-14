@@ -148,13 +148,24 @@ export default function AttendanceMarking({ classId }: AttendanceMarkingProps) {
 
     try {
       setSaving(true)
+      console.log('Saving attendance with:', {
+        selectedClass,
+        selectedDate,
+        profileId: profile.id,
+        attendanceData
+      })
 
       // Delete existing attendance for this date and class
-      await supabase
+      const { error: deleteError } = await supabase
         .from('attendance')
         .delete()
         .eq('class_id', selectedClass)
         .eq('date', selectedDate)
+
+      if (deleteError) {
+        console.error('Error deleting existing attendance:', deleteError)
+        throw deleteError
+      }
 
       // Insert new attendance records
       const attendanceRecords = Object.entries(attendanceData).map(([studentId, status]) => ({
@@ -165,18 +176,26 @@ export default function AttendanceMarking({ classId }: AttendanceMarkingProps) {
         marked_by: profile.id
       }))
 
+      console.log('Attendance records to insert:', attendanceRecords)
+
       if (attendanceRecords.length > 0) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('attendance')
           .insert(attendanceRecords)
+          .select()
 
-        if (error) throw error
+        if (error) {
+          console.error('Error inserting attendance records:', error)
+          throw error
+        }
+
+        console.log('Successfully inserted attendance records:', data)
       }
 
       showNotification('success', 'Attendance saved successfully!')
     } catch (error) {
       console.error('Error saving attendance:', error)
-      showNotification('error', 'Failed to save attendance. Please try again.')
+      showNotification('error', `Failed to save attendance: ${error.message}`)
     } finally {
       setSaving(false)
     }
@@ -431,6 +450,8 @@ export default function AttendanceMarking({ classId }: AttendanceMarkingProps) {
     </div>
   )
 }
+
+
 
 
 

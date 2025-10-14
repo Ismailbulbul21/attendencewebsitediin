@@ -29,25 +29,29 @@ const SuperAdminDashboard: React.FC = () => {
       name: 'Users',
       href: '/super-admin/users',
       icon: Users,
-      key: 'users'
+      key: 'users',
+      gradient: 'from-red-500 to-pink-500'
     },
     {
       name: 'Classes',
       href: '/super-admin/classes',
       icon: GraduationCap,
-      key: 'classes'
+      key: 'classes',
+      gradient: 'from-blue-500 to-cyan-500'
     },
     {
       name: 'Reports',
       href: '/super-admin/reports',
       icon: BarChart3,
-      key: 'reports'
+      key: 'reports',
+      gradient: 'from-orange-500 to-red-500'
     },
     {
       name: 'Settings',
       href: '/super-admin/settings',
       icon: Settings,
-      key: 'settings'
+      key: 'settings',
+      gradient: 'from-gray-500 to-slate-500'
     },
   ]
 
@@ -77,14 +81,16 @@ const SuperAdminDashboard: React.FC = () => {
   }
 
   return (
-    <DashboardLayout 
-      sidebarItems={sidebarItems} 
-      title="Super Admin Dashboard"
-      onTabChange={setActiveTab}
-      activeTab={activeTab}
-    >
-      {renderContent()}
-    </DashboardLayout>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-red-900 to-gray-900">
+      <DashboardLayout 
+        sidebarItems={sidebarItems} 
+        title="Super Admin Dashboard"
+        onTabChange={setActiveTab}
+        activeTab={activeTab}
+      >
+        {renderContent()}
+      </DashboardLayout>
+    </div>
   )
 }
 
