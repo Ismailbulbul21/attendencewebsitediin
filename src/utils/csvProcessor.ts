@@ -77,7 +77,7 @@ export class CSVProcessor {
       }
       
       reader.onerror = () => reject(new Error('Failed to read file'))
-      reader.readAsText(file)
+      reader.readAsText(file, 'UTF-8')
     })
   }
   
@@ -198,9 +198,11 @@ export class CSVProcessor {
    */
   static generateTemplate(): string {
     return `full_name,class_name,class_section
-Ahmed Hassan Ali,Fasalka 1aad,A
-Fatima Mohamed,Fasalka 1aad,B
-Omar Abdullah,Fasalka 2aad,A`
+أحمد حسن علي,Fasalka 1aad,A
+فاطمة محمد إبراهيم,Fasalka 1aad,B
+عمر عبدالله أحمد,Fasalka 2aad,A
+عائشة محمد حسن,Fasalka 2aad,B
+خالد علي محمد,Fasalka 3aad,A`
   }
   
   /**
@@ -212,7 +214,7 @@ Omar Abdullah,Fasalka 2aad,A`
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'students_import_template.csv'
+    link.download = 'students_import_template_arabic.csv'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

@@ -46,13 +46,14 @@ const SuperAdminDashboard: React.FC = () => {
       key: 'reports',
       gradient: 'from-orange-500 to-red-500'
     },
-    {
-      name: 'Settings',
-      href: '/super-admin/settings',
-      icon: Settings,
-      key: 'settings',
-      gradient: 'from-gray-500 to-slate-500'
-    },
+    // Settings removed - hidden from sidebar
+    // {
+    //   name: 'Settings',
+    //   href: '/super-admin/settings',
+    //   icon: Settings,
+    //   key: 'settings',
+    //   gradient: 'from-gray-500 to-slate-500'
+    // },
   ]
 
   const handleCreateUser = () => {
@@ -73,8 +74,7 @@ const SuperAdminDashboard: React.FC = () => {
         return <ClassesManagement onCreateClass={handleCreateClass} />
       case 'reports':
         return <Reports />
-      case 'settings':
-        return <SettingsPage />
+      // Settings case removed - no longer accessible
       default:
         return <UsersManagement onCreateUser={handleCreateUser} />
     }

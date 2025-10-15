@@ -49,6 +49,8 @@ A comprehensive attendance management system designed specifically for Somali sc
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
+   
+   **⚠️ Security Note**: Never commit your `.env` file to version control. The `.env` file is already included in `.gitignore`.
 
 4. **Set up Supabase database**
    - Create a new Supabase project

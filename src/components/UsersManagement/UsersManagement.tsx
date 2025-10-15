@@ -47,42 +47,28 @@ export default function UsersManagement({ onEditUser, onDeleteUser, onCreateUser
   }
 
   const handleDeleteUser = async (userId: string, userEmail: string) => {
-    if (!window.confirm(`Are you sure you want to delete user "${userEmail}"? This action cannot be undone.`)) {
+    const confirmMessage = `Are you sure you want to delete user "${userEmail}"?\n\nThis will permanently delete:\n• All attendance records marked by this user\n• All activity logs for this user\n• Teacher assignments (if applicable)\n• The user account itself\n\nThis action cannot be undone.`
+    
+    if (!window.confirm(confirmMessage)) {
       return
     }
 
     try {
-      // First delete related records
-      await supabase
-        .from('activity_logs')
-        .delete()
-        .eq('user_id', userId)
-
-      // Delete teacher record if exists
-      await supabase
-        .from('teachers')
-        .delete()
-        .eq('user_id', userId)
-
-      // Delete teacher class assignments
-      await supabase
-        .from('teacher_classes')
-        .delete()
-        .eq('teacher_id', userId)
-
-      // Finally delete the user
-      const { error } = await supabase
-        .from('users')
-        .delete()
-        .eq('id', userId)
+      // Use the database function to safely delete user and all related records
+      const { data, error } = await supabase
+        .rpc('delete_user_safely', { user_uuid: userId })
 
       if (error) throw error
+
+      if (!data) {
+        throw new Error('User not found or could not be deleted')
+      }
 
       showNotification('success', 'User deleted successfully!')
       fetchUsers()
     } catch (error) {
       console.error('Error deleting user:', error)
-      showNotification('error', 'Failed to delete user. Please try again.')
+      showNotification('error', `Failed to delete user: ${error.message}`)
     }
   }
 

@@ -262,7 +262,13 @@ export default function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImpo
                     <tbody className="divide-y divide-gray-200">
                       {students.slice(0, 10).map((student, index) => (
                         <tr key={index} className="hover:bg-gray-50">
-                          <td className="px-4 py-2 text-sm text-gray-900">{student.full_name}</td>
+                          <td 
+                            className="px-4 py-2 text-sm text-gray-900"
+                            dir="auto"
+                            style={{ textAlign: 'start' }}
+                          >
+                            {student.full_name}
+                          </td>
                           <td className="px-4 py-2 text-sm text-gray-900">{student.student_id}</td>
                           <td className="px-4 py-2 text-sm text-gray-900">{student.class_name}</td>
                           <td className="px-4 py-2 text-sm text-gray-900">{student.class_section}</td>

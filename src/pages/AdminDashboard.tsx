@@ -313,13 +313,14 @@ const AdminDashboard: React.FC = () => {
       key: 'overview',
       gradient: 'from-indigo-500 to-purple-500'
     },
-    {
-      name: 'Classes',
-      href: '/admin/classes',
-      icon: GraduationCap,
-      key: 'classes',
-      gradient: 'from-blue-500 to-cyan-500'
-    },
+    // Classes removed - hidden from sidebar
+    // {
+    //   name: 'Classes',
+    //   href: '/admin/classes',
+    //   icon: GraduationCap,
+    //   key: 'classes',
+    //   gradient: 'from-blue-500 to-cyan-500'
+    // },
     {
       name: 'Teachers',
       href: '/admin/teachers',
@@ -347,8 +348,9 @@ const AdminDashboard: React.FC = () => {
     switch (activeTab) {
       case 'overview':
         return <DashboardOverview />
-      case 'classes':
-        return <ClassesManagement />
+      // Classes case removed - no longer accessible
+      // case 'classes':
+      //   return <ClassesManagement />
       case 'teachers':
         return <TeachersManagement />
       case 'students':
