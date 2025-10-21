@@ -84,7 +84,7 @@ const LoginPage: React.FC = () => {
             <GraduationCap className="h-8 w-8 text-white" />
           </div>
           <h2 className="mt-6 text-4xl font-bold text-white">
-            Somalia Attendance
+            DARUL-XADIIS
           </h2>
           <p className="mt-2 text-lg text-purple-200">
             {isLogin ? 'Welcome back!' : 'Create your account'}

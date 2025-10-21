@@ -1,4 +1,4 @@
-# Somalia Attendance Management System
+# DARUL-XADIIS Management System
 
 A comprehensive attendance management system designed specifically for Somali schools using the "Fasalka" (grade) system. Built with React, TypeScript, Tailwind CSS, and Supabase.
 
